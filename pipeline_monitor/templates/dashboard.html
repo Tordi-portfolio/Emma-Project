@@ -1,81 +1,117 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Pipeline Dashboard</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>SCADA Pipeline Control System</title>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
         body {
             margin: 0;
             font-family: 'Segoe UI', sans-serif;
-            background: #f4f6f9;
+            background: #0b0f14;
+            color: #e6e6e6;
         }
 
         /* HEADER */
         .header {
-            background: #0b3d91;
-            color: white;
+            background: #111827;
             padding: 15px 20px;
             display: flex;
-            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            border-bottom: 2px solid #1f2937;
         }
 
         .header h1 {
-            font-size: 18px;
-            margin: 5px 0;
+            font-size: 16px;
+            margin: 0;
+            color: #00d4ff;
+            letter-spacing: 1px;
         }
 
-        .nav-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .nav-buttons a {
+        .buttons a {
             padding: 8px 12px;
+            margin-left: 8px;
             text-decoration: none;
             border-radius: 5px;
-            font-size: 13px;
-        }
-
-        .add-btn {
-            background: #28a745;
+            font-size: 12px;
             color: white;
         }
 
-        .clear-btn {
-            background: #dc3545;
-            color: white;
-        }
-
-        /* CONTAINER */
-        .container {
-            padding: 15px;
-        }
+        .add { background: #16a34a; }
+        .clear { background: #dc2626; }
 
         /* GRID */
         .grid {
             display: grid;
             grid-template-columns: 1fr;
             gap: 15px;
-        }
-
-        /* CARD */
-        .card {
-            background: white;
             padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
         }
 
-        h2 {
-            margin-top: 0;
-            font-size: 18px;
+        @media (min-width: 900px) {
+            .grid {
+                grid-template-columns: 2fr 1fr;
+            }
+            .span-2 {
+                grid-column: span 2;
+            }
         }
+
+        /* CARDS */
+        .card {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .card h2 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #00d4ff;
+        }
+
+        /* GAUGES */
+        .gauges {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .gauge {
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #1f2937;
+        }
+
+        .value {
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .green { color: #22c55e; }
+        .yellow { color: #facc15; }
+        .red { color: #ef4444; }
+
+        /* STATUS LIGHT */
+        .light {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .ok { background: #22c55e; }
+        .warn { background: #facc15; }
+        .bad { background: #ef4444; }
 
         /* TABLE */
         .table-container {
@@ -85,66 +121,42 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 700px;
+            min-width: 900px;
+            font-size: 12px;
         }
 
         th {
-            background: #0b3d91;
-            color: white;
+            background: #1f2937;
             padding: 10px;
+            color: #00d4ff;
         }
 
         td {
             padding: 10px;
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid #1f2937;
         }
 
         tr:hover {
-            background: #f1f1f1;
-        }
-
-        /* STATUS */
-        .status-normal {
-            color: green;
-            font-weight: bold;
-        }
-
-        .status-warning {
-            color: orange;
-            font-weight: bold;
-        }
-
-        .status-critical {
-            color: red;
-            font-weight: bold;
+            background: #1f2937;
         }
 
         /* ALERT */
         .alert {
-            background: #ffe6e6;
-            color: #b30000;
+            background: #1f2937;
+            border-left: 4px solid #ef4444;
             padding: 10px;
-            margin-bottom: 10px;
-            border-left: 5px solid red;
-            border-radius: 5px;
-            font-size: 14px;
+            margin-bottom: 8px;
+            font-size: 12px;
         }
 
-        /* CHART FIX */
+        /* CHART */
+        .chart-box {
+            height: 300px;
+        }
+
         canvas {
             width: 100% !important;
-            height: 300px !important;
-        }
-
-        /* DESKTOP */
-        @media (min-width: 768px) {
-            .grid {
-                grid-template-columns: 2fr 1fr;
-            }
-
-            .full-width {
-                grid-column: span 2;
-            }
+            height: 100% !important;
         }
 
     </style>
@@ -154,134 +166,143 @@
 
 <!-- HEADER -->
 <div class="header">
-    <h1>Smart Pipeline Monitoring System</h1>
+    <h1>⚙ SCADA PIPELINE CONTROL SYSTEM</h1>
 
-    <div class="nav-buttons">
-        <a href="/add/" class="add-btn">➕ Add Data</a>
-        <a href="/clear/" 
-           onclick="return confirm('Clear all data?')"
-           class="clear-btn">🧹 Clear</a>
+    <div class="buttons">
+        <a href="/add/" class="add">➕ INPUT DATA</a>
+        <a href="/clear/" class="clear">🧹 RESET</a>
     </div>
 </div>
 
-<!-- CONTENT -->
-<div class="container">
+<!-- GRID -->
+<div class="grid">
 
-    <div class="grid">
+    <!-- GAUGES -->
+    <div class="card span-2">
+        <h2>LIVE SENSOR READINGS</h2>
 
-        <!-- GRAPH -->
-        <div class="card full-width">
-            <h2>📊 Pipeline Trend Analysis</h2>
-            <canvas id="pipelineChart"></canvas>
-        </div>
+        <div class="gauges">
+            <div class="gauge">
+                <div>Pressure</div>
+                <div class="value green">{{ data.last.pressure|default:"0" }}</div>
+            </div>
 
-        <!-- TABLE -->
-        <div class="card full-width">
-            <h2>📋 Pipeline Data</h2>
+            <div class="gauge">
+                <div>Flow Rate</div>
+                <div class="value yellow">{{ data.last.flow_rate|default:"0" }}</div>
+            </div>
 
-            <div class="table-container">
-                <table>
-                    <tr>
-                        <th>Pressure</th>
-                        <th>Flow Rate</th>
-                        <th>Temperature</th>
-                        <th>Status</th>
-                        <th>Interpretation</th>
-                        <th>Time</th>
-                    </tr>
+            <div class="gauge">
+                <div>Temperature</div>
+                <div class="value red">{{ data.last.temperature|default:"0" }}</div>
+            </div>
 
-                    {% for d in data %}
-                    <tr>
-                        <td>{{ d.pressure }}</td>
-                        <td>{{ d.flow_rate }}</td>
-                        <td>{{ d.temperature }}</td>
+            <!-- NEW -->
+            <div class="gauge">
+                <div>Density</div>
+                <div class="value green">{{ data.last.density|default:"0" }}</div>
+            </div>
 
-                        <td>
-                            {% if "🚨" in d.interpretation %}
-                                <span class="status-critical">CRITICAL</span>
-                            {% elif "⚠️" in d.interpretation %}
-                                <span class="status-warning">WARNING</span>
-                            {% else %}
-                                <span class="status-normal">NORMAL</span>
-                            {% endif %}
-                        </td>
-
-                        <td>{{ d.interpretation }}</td>
-                        <td>{{ d.timestamp|date:"H:i:s" }}</td>
-                    </tr>
-                    {% endfor %}
-                </table>
+            <div class="gauge">
+                <div>Viscosity</div>
+                <div class="value yellow">{{ data.last.viscosity|default:"0" }}</div>
             </div>
         </div>
+    </div>
 
-        <!-- ALERTS -->
-        <div class="card">
-            <h2>⚠️ Alerts</h2>
-
-            {% if alerts %}
-                {% for alert in alerts %}
-                    <div class="alert">
-                        {{ alert.message }}
-                    </div>
-                {% endfor %}
-            {% else %}
-                <p>No alerts. System stable.</p>
-            {% endif %}
+    <!-- CHART -->
+    <div class="card span-2">
+        <h2>PIPELINE TREND ANALYSIS</h2>
+        <div class="chart-box">
+            <canvas id="chart"></canvas>
         </div>
+    </div>
 
+    <!-- TABLE -->
+    <div class="card span-2">
+        <h2>PIPELINE LOG SYSTEM</h2>
+
+        <div class="table-container">
+            <table>
+                <tr>
+                    <th>Pressure</th>
+                    <th>Flow</th>
+                    <th>Temp</th>
+                    <th>Density</th>
+                    <th>Viscosity</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                </tr>
+
+                {% for d in data %}
+                <tr>
+                    <td>{{ d.pressure }}</td>
+                    <td>{{ d.flow_rate }}</td>
+                    <td>{{ d.temperature }}</td>
+                    <td>{{ d.density }}</td>
+                    <td>{{ d.viscosity }}</td>
+
+                    <td>
+                        {% if d.pressure > 80 %}
+                            <span class="light bad"></span> CRITICAL
+                        {% elif d.pressure > 50 %}
+                            <span class="light warn"></span> WARNING
+                        {% else %}
+                            <span class="light ok"></span> NORMAL
+                        {% endif %}
+                    </td>
+
+                    <td>{{ d.timestamp|date:"H:i:s" }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="card">
+        <h2>ALERT SYSTEM</h2>
+
+        {% for a in alerts %}
+            <div class="alert">
+                ⚠ {{ a.message }}
+            </div>
+        {% empty %}
+            <div class="alert" style="border-left-color:#22c55e;">
+                SYSTEM STABLE — NO ALERTS
+            </div>
+        {% endfor %}
     </div>
 
 </div>
 
-<!-- CHART SCRIPT -->
+<!-- CHART -->
 <script>
 const labels = [{% for d in data %}"{{ d.timestamp|date:'H:i:s' }}",{% endfor %}];
 
 const pressure = [{% for d in data %}{{ d.pressure }},{% endfor %}];
 const flow = [{% for d in data %}{{ d.flow_rate }},{% endfor %}];
 const temp = [{% for d in data %}{{ d.temperature }},{% endfor %}];
+const density = [{% for d in data %}{{ d.density }},{% endfor %}];
+const viscosity = [{% for d in data %}{{ d.viscosity }},{% endfor %}];
 
-new Chart(document.getElementById('pipelineChart'), {
-    type: 'line',
+new Chart(document.getElementById("chart"), {
+    type: "line",
     data: {
         labels: labels,
         datasets: [
-            {
-                label: 'Pressure',
-                data: pressure,
-                borderWidth: 2,
-                tension: 0.4
-            },
-            {
-                label: 'Flow Rate',
-                data: flow,
-                borderWidth: 2,
-                tension: 0.4
-            },
-            {
-                label: 'Temperature',
-                data: temp,
-                borderWidth: 2,
-                tension: 0.4
-            }
+            { label: "Pressure", data: pressure, borderColor: "#22c55e" },
+            { label: "Flow", data: flow, borderColor: "#facc15" },
+            { label: "Temp", data: temp, borderColor: "#ef4444" },
+            { label: "Density", data: density, borderColor: "#38bdf8" },
+            { label: "Viscosity", data: viscosity, borderColor: "#a78bfa" }
         ]
     },
     options: {
         responsive: true,
-        maintainAspectRatio: false,
-        interaction: {
-            mode: 'index',
-            intersect: false
-        }
+        maintainAspectRatio: false
     }
 });
-</script>
-
-<!-- AUTO REFRESH -->
-<script>
-setTimeout(function(){
-   window.location.reload();
-}, 5000);
 </script>
 
 </body>
