@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pipeline Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: #f4f6f9;
+        }
+
+        /* HEADER */
+        .header {
+            background: #0b3d91;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            margin: 5px 0;
+        }
+
+        .nav-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .nav-buttons a {
+            padding: 8px 12px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+
+        .add-btn {
+            background: #28a745;
+            color: white;
+        }
+
+        .clear-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        /* CONTAINER */
+        .container {
+            padding: 15px;
+        }
+
+        /* GRID */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        /* CARD */
+        .card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 18px;
+        }
+
+        /* TABLE */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th {
+            background: #0b3d91;
+            color: white;
+            padding: 10px;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f1f1f1;
+        }
+
+        /* STATUS */
+        .status-normal {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-warning {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .status-critical {
+            color: red;
+            font-weight: bold;
+        }
+
+        /* ALERT */
+        .alert {
+            background: #ffe6e6;
+            color: #b30000;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-left: 5px solid red;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        /* CHART FIX */
+        canvas {
+            width: 100% !important;
+            height: 300px !important;
+        }
+
+        /* DESKTOP */
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: 2fr 1fr;
+            }
+
+            .full-width {
+                grid-column: span 2;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <h1>Smart Pipeline Monitoring System</h1>
+
+    <div class="nav-buttons">
+        <a href="/add/" class="add-btn">➕ Add Data</a>
+        <a href="/clear/" 
+           onclick="return confirm('Clear all data?')"
+           class="clear-btn">🧹 Clear</a>
+    </div>
+</div>
+
+<!-- CONTENT -->
+<div class="container">
+
+    <div class="grid">
+
+        <!-- GRAPH -->
+        <div class="card full-width">
+            <h2>📊 Pipeline Trend Analysis</h2>
+            <canvas id="pipelineChart"></canvas>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card full-width">
+            <h2>📋 Pipeline Data</h2>
+
+            <div class="table-container">
+                <table>
+                    <tr>
+                        <th>Pressure</th>
+                        <th>Flow Rate</th>
+                        <th>Temperature</th>
+                        <th>Status</th>
+                        <th>Interpretation</th>
+                        <th>Time</th>
+                    </tr>
+
+                    {% for d in data %}
+                    <tr>
+                        <td>{{ d.pressure }}</td>
+                        <td>{{ d.flow_rate }}</td>
+                        <td>{{ d.temperature }}</td>
+
+                        <td>
+                            {% if "🚨" in d.interpretation %}
+                                <span class="status-critical">CRITICAL</span>
+                            {% elif "⚠️" in d.interpretation %}
+                                <span class="status-warning">WARNING</span>
+                            {% else %}
+                                <span class="status-normal">NORMAL</span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ d.interpretation }}</td>
+                        <td>{{ d.timestamp|date:"H:i:s" }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </div>
+
+        <!-- ALERTS -->
+        <div class="card">
+            <h2>⚠️ Alerts</h2>
+
+            {% if alerts %}
+                {% for alert in alerts %}
+                    <div class="alert">
+                        {{ alert.message }}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>No alerts. System stable.</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+
+<!-- CHART SCRIPT -->
+<script>
+const labels = [{% for d in data %}"{{ d.timestamp|date:'H:i:s' }}",{% endfor %}];
+
+const pressure = [{% for d in data %}{{ d.pressure }},{% endfor %}];
+const flow = [{% for d in data %}{{ d.flow_rate }},{% endfor %}];
+const temp = [{% for d in data %}{{ d.temperature }},{% endfor %}];
+
+new Chart(document.getElementById('pipelineChart'), {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [
+            {
+                label: 'Pressure',
+                data: pressure,
+                borderWidth: 2,
+                tension: 0.4
+            },
+            {
+                label: 'Flow Rate',
+                data: flow,
+                borderWidth: 2,
+                tension: 0.4
+            },
+            {
+                label: 'Temperature',
+                data: temp,
+                borderWidth: 2,
+                tension: 0.4
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            mode: 'index',
+            intersect: false
+        }
+    }
+});
+</script>
+
+<!-- AUTO REFRESH -->
+<script>
+setTimeout(function(){
+   window.location.reload();
+}, 5000);
+</script>
+
+</body>
+</html>
